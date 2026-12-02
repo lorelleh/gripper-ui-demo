@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Gripper Tactile Dashboard — UI Prototype</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #14161a; overflow: hidden; }
+
+  /* ---------- 满铺版布局 ---------- */
+  .video-stage {
+    --bg:#14161a; --panel:#1b1d22; --hd:#23262d; --border:#31353d;
+    --text:#e3e6eb; --muted:#8b909a; --faint:#5a5f69; --accent:#248eff;
+    --ok:#4faf6a; --warn:#e5b73b; --bad:#e45555;
+    --fx:#ff7a7a; --fy:#5fd38d; --fz:#5aa7ff; --traj:#e5b73b;
+    height: 100vh; width: 100%;
+    display: grid;
+    grid-template-columns: 40fr 30fr 30fr;
+    grid-template-rows: 48px 48px 48px 1fr 194px 194px;
+    gap: 1px; background: var(--border);
+    font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+    color: var(--text); overflow: hidden; font-size: 11px;
+  }
+  .vp { background: var(--panel); display: flex; flex-direction: column;
+    min-width: 0; min-height: 0; overflow: hidden; }
+  .vp .vh { height: 18px; flex: none; background: var(--hd); border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 6px; padding: 0 6px; font-size: 11px; }
+  .vp .vh .t { font-weight: 600; }
+  .vp .vh .sub { color: var(--muted); font-size: 10px; }
+  .vp .vh .sp { margin-left: auto; display: flex; gap: 4px; align-items: center; }
+  .vp .ic { min-width: 18px; height: 14px; border: 1px solid var(--border); border-radius: 3px;
+    background: var(--panel); display: inline-flex; align-items: center; justify-content: center;
+    font-size: 9px; color: var(--muted); cursor: default; padding: 0 2px; }
+  .vp .vc { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .vbtn { border: 1px solid var(--border); border-radius: 3px; background: #26282f;
+    color: var(--text); padding: 1px 6px; font-size: 10px; cursor: default; white-space: nowrap; }
+  .vbtn-p { background: var(--accent); border-color: var(--accent); color: #06121f; font-weight: 600; }
+  .vf { background: var(--bg); border: 1px solid var(--border); border-radius: 3px;
+    padding: 0 0 0 5px; height: 16px; font-size: 10px; font-family: Consolas, monospace;
+    display: inline-flex; align-items: center; box-sizing: border-box; }
+  .vscreen { flex: 1; margin: 5px; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 4px; display: flex; align-items: center; justify-content: center;
+    color: var(--faint); font-size: 11px; }
+  .vbadge { font-family: Consolas, monospace; font-size: 9px; padding: 0 5px;
+    border: 1px solid; border-radius: 999px; }
+  .vmono { font-family: Consolas, monospace; }
+  .vfdrop { position: absolute; top: 18px; left: 0; background: #23262d;
+    border: 1px solid #31353d; border-radius: 3px; z-index: 10;
+    display: none; flex-direction: column;
+    box-sizing: border-box; box-shadow: 0 2px 8px rgba(0,0,0,.4); }
+  .vfdrop i { padding: 3px 8px; font-size: 10px; font-family: Consolas, monospace;
+    font-style: normal; cursor: pointer; color: #e3e6eb; }
+  .vfdrop i:hover { background: #248eff; color: #06121f; }
+  .vfarr { border-left: 1px solid #31353d; width: 16px; height: 16px; flex: none;
+    cursor: pointer; font-size: 9px; line-height: 1;
+    display: inline-flex; align-items: center; justify-content: center; }
+  .vfoot { flex: none; height: 18px; border-top: 1px solid var(--border);
+    display: flex; align-items: center; gap: 6px; padding: 0 6px;
+    font-size: 10px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="video-stage">
+
+  <!-- ===== 左列 ===== -->
+  <div class="vp" style="grid-area:1/1">
+    <div class="vh"><span class="t">Serial 1</span>
+      <span class="sp"><span class="vbadge" style="color:var(--bad);border-color:var(--bad)">OFF</span></span></div>
+    <div class="vc" style="flex-direction:row;align-items:center;gap:5px;padding:0 10px;flex-wrap:nowrap;overflow:hidden">
+      <span class="sub">Port:</span><span class="vf" id="vport" style="cursor:pointer;min-width:calc(12ch + 24px)">
+        <span id="vporttxt" style="flex:1;text-align:left">Port 1</span><span class="vfarr">▾</span>
+      </span>
+      <span class="vbtn">R</span><span class="vbtn vbtn-p">Connect</span><span class="vbtn">Settings</span>
+      <span class="sub">Loc:</span><span class="sub">SLAM</span>
+      <span class="vbtn">Sync</span><span class="vbtn" style="display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:16px;padding:0"><svg width="8" height="8" viewBox="0 0 8 8"><path d="M3.2 0h1.6v3.2H8v1.6H4.8V8H3.2V4.8H0V3.2h3.2z" fill="currentColor"/></svg></span>
+      <span class="sub vmono">Encoder: --</span>
+    </div>
+  </div>
+
+  <div class="vp" style="grid-area:2/1">
+    <div class="vh"><span class="t">SLAM Pose</span></div>
+    <div class="vc" style="flex-direction:row;align-items:center;gap:8px;padding:0 10px">
+      <span class="sub">SLAM: <span style="color:var(--ok)">Tracking</span></span>
+      <span class="vmono" style="font-size:14px">30.0</span><span class="sub">Pose FPS</span>
+      <span class="sp" style="margin-left:auto;display:flex;gap:6px;align-items:center">
+        <span class="vbtn">Reset</span><span class="vbtn">Clear</span>
+        <span class="sub">Idle</span>
+      </span>
+    </div>
+  </div>
+
+  <div class="vp" style="grid-area:3/1">
+    <div class="vh"><span class="t">Data Collection</span>
+      <span class="sp"><span class="vbadge" style="color:var(--warn);border-color:var(--warn)">IDLE</span></span></div>
+    <div class="vc" style="flex-direction:row;align-items:center;gap:5px;padding:0 10px;flex-wrap:nowrap;overflow:hidden">
+      <span class="sub">Task:</span><span class="vf" id="vtask" style="cursor:pointer;min-width:calc(7ch + 24px)">
+        <span id="vtasktxt" style="flex:1;text-align:left">Task 01</span><span class="vfarr">▾</span>
+      </span><span class="vbtn" style="display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:16px;padding:0"><svg width="8" height="8" viewBox="0 0 8 8"><path d="M3.2 0h1.6v3.2H8v1.6H4.8V8H3.2V4.8H0V3.2h3.2z" fill="currentColor"/></svg></span>
+      <span class="vbtn vbtn-p">Rec</span><span class="vbtn">Stop</span>
+      <span class="vbtn">Channels (8/8)</span>
+      <span class="sub" style="margin-left:auto">Btn:Rec/Stop O:Rec P:Stop+Home</span>
+    </div>
+  </div>
+
+  <div style="grid-area:4/1/7/2;display:flex;gap:1px;min-height:0">
+    <!-- 3D Pose:正方形动态画面 -->
+    <div class="vp" style="height:100%;aspect-ratio:1/1;flex:none;position:relative">
+      <div class="vh" style="position:absolute;top:0;left:0;right:0;z-index:1;background:rgba(35,38,45,0.82)">
+        <span class="t">3D Pose</span><span class="sub">follow: Fixed</span>
+        <span class="sp"><span class="ic">⛭</span><span class="ic">⛶</span><span class="ic">⋮</span></span></div>
+      <div class="vc" style="position:absolute;inset:0">
+        <svg id="vpose" viewBox="0 0 240 240" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" style="cursor:grab">
+          <rect width="240" height="240" fill="#161a21"/>
+          <!-- 黄色动态轨迹(JS 实时绘制) -->
+          <polyline id="vtrail" fill="none" stroke="#ffd24a" stroke-width="1.0" opacity="0.9"/>
+          <!-- 世界坐标系:三条 0.4px 射线(方向随视角旋转) -->
+          <g id="vworld">
+            <line id="vwx" x1="120" y1="120" x2="240" y2="120" stroke="#7f2e37" stroke-width="0.4"/>
+            <line id="vwy" x1="120" y1="120" x2="120" y2="0" stroke="#1e6a35" stroke-width="0.4"/>
+            <line id="vwz" x1="120" y1="120" x2="0" y2="240" stroke="#264f80" stroke-width="0.4"/>
+          </g>
+          <!-- 夹爪:等轴测投影,开合动态 -->
+          <g id="vgrip">
+            <g id="vgripparts"></g>
+            <!-- 中心小坐标系(与夹爪相对静止) -->
+            <g stroke-width="0.8" fill="none">
+              <line x1="0" y1="0" x2="10" y2="0" stroke="#ff5d6e"/>
+              <line x1="0" y1="0" x2="0" y2="-10" stroke="#3ddc6a"/>
+              <line x1="0" y1="0" x2="-6" y2="6" stroke="#4d9fff"/>
+            </g>
+            <circle cx="0" cy="0" r="1.4" fill="#ffd24a"/>
+          </g>
+        </svg>
+      </div>
+    </div>
+    <!-- Grip:纵向布置,角度条由下向上动态表示 -->
+    <div class="vp" style="flex:1;min-width:0">
+      <div class="vh"><span class="t">Grip</span><span class="sub" style="white-space:nowrap">Gripper 1</span></div>
+      <div class="vc" style="flex-direction:column;align-items:center;padding:6px 8px;gap:6px">
+        <div id="vgrippct2" class="vmono" style="color:var(--accent);font-size:14px">42%</div>
+        <div style="flex:1;width:30px;background:var(--bg);border:1px solid var(--border);border-radius:3px;overflow:hidden;display:flex;align-items:flex-end">
+          <span id="vgripfill" style="display:block;width:100%;height:42%;background:var(--accent)"></span>
+        </div>
+        <span class="vbadge" style="color:var(--ok);border-color:var(--ok)">OPEN</span>
+        <div class="sub vmono" style="font-size:10px;text-align:center">X <span id="vgx" style="color:#ff5d6e">0.12</span><br>
+        Y <span id="vgy" style="color:#3ddc6a">-0.05</span><br>
+        Z <span id="vgz" style="color:#4d9fff">0.31</span><br>RAW <span id="vgraw" style="color:#ffd24a">823</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 中列 ===== -->
+  <div class="vp" style="grid-area:1/2/5/3">
+    <div class="vh"><span class="t">Camera Preview</span>
+      <span class="sp"><span class="ic">⛶</span><span class="ic">⋮</span></span></div>
+    <div class="vc">
+      <div style="display:flex;gap:5px;align-items:center;padding:4px 8px 0">
+        <span class="vbtn vbtn-p">Preview: Cam 1</span><span class="vbtn">FPS Curves</span>
+        <span style="font-size:11px;color:var(--ok)">Device 1</span>
+        <span class="vbtn" style="margin-left:auto">Sources</span>
+      </div>
+      <div class="vscreen">Gripper idle — stereo camera not connected</div>
+      <div class="vfoot">
+        <span id="vauto" class="vbtn" style="font-size:10px;height:14px;line-height:12px;padding:0 6px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-weight:600;background:#4faf6a;border-color:#4faf6a;color:#06121f">Auto</span><span class="sub">Exposure:</span>
+        <span id="vexpval" class="vmono" style="color:#5a5f69">15.6 ms</span>
+        <span id="vexpslider" style="flex:1;height:3px;background:#31353d;border-radius:2px"></span>
+        <span class="sub">Stereo idle</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="vp" style="grid-area:5/2">
+    <div class="vh"><span class="t">Tactile Heatmap 1</span>
+      <span class="sp"><span class="ic">⋮</span></span></div>
+    <div class="vc">
+      <div id="vheat1" style="flex:1;margin:4px 6px;background:#0e1013;border:1px solid var(--border);border-radius:4px;overflow:hidden"></div>
+      <div class="vfoot"><span class="vmono">Fx <span id="vhf1fx" style="color:var(--accent)">312</span>
+        Fy <span id="vhf1fy" style="color:var(--accent)">-148</span> Fz <span id="vhf1fz" style="color:var(--accent)">87</span> mN</span></div>
+    </div>
+  </div>
+
+  <div class="vp" style="grid-area:6/2">
+    <div class="vh"><span class="t">Tactile Heatmap 2</span>
+      <span class="sp"><span class="ic">⋮</span></span></div>
+    <div class="vc">
+      <div id="vheat2" style="flex:1;margin:4px 6px;background:#0e1013;border:1px solid var(--border);border-radius:4px;overflow:hidden"></div>
+      <div class="vfoot"><span class="vmono">Fx <span id="vhf2fx" style="color:var(--accent)">-56</span>
+        Fy <span id="vhf2fy" style="color:var(--accent)">204</span> Fz <span id="vhf2fz" style="color:var(--accent)">-91</span> mN</span></div>
+    </div>
+  </div>
+
+  <!-- ===== 右列 ===== -->
+  <div class="vp" style="grid-area:1/3/5/4">
+    <div class="vh"><span class="t">SLAM Current Frame</span>
+      <span class="sp"><span class="ic">⛶</span><span class="ic">⋮</span></span></div>
+    <div class="vscreen">(SLAM not connected)</div>
+  </div>
+
+  <div class="vp" style="grid-area:5/3">
+    <div class="vh"><span class="t">Force - Left</span>
+      <span class="sp"><span class="ic">⚙</span><span class="ic">⋮</span></span></div>
+    <svg viewBox="0 0 352 128" width="100%" height="100%" preserveAspectRatio="none">
+      <rect width="352" height="128" fill="var(--panel)"/>
+      <line x1="36" y1="8"   x2="342" y2="8"   stroke="#31353d"/>
+      <line x1="36" y1="35"  x2="342" y2="35"  stroke="#31353d" stroke-dasharray="3 4"/>
+      <line x1="36" y1="62"  x2="342" y2="62"  stroke="#31353d"/>
+      <line x1="36" y1="89"  x2="342" y2="89"  stroke="#31353d" stroke-dasharray="3 4"/>
+      <line x1="36" y1="116" x2="342" y2="116" stroke="#31353d"/>
+      <line x1="36"  y1="8" x2="36"  y2="116" stroke="#31353d"/>
+      <line x1="138" y1="8" x2="138" y2="116" stroke="#31353d"/>
+      <line x1="240" y1="8" x2="240" y2="116" stroke="#31353d"/>
+      <line x1="342" y1="8" x2="342" y2="116" stroke="#31353d"/>
+      <text x="30" y="8"   fill="#5a5f69" font-size="9" text-anchor="end" dominant-baseline="central" font-family="Consolas">3000</text>
+      <text x="30" y="35"  fill="#5a5f69" font-size="9" text-anchor="end" dominant-baseline="central" font-family="Consolas">1500</text>
+      <text x="30" y="62"  fill="#5a5f69" font-size="9" text-anchor="end" dominant-baseline="central" font-family="Consolas">0</text>
+      <text x="30" y="89"  fill="#5a5f69" font-size="9" text-anchor="end" dominant-baseline="central" font-family="Consolas">-1500</text>
+      <text x="30" y="116" fill="#5a5f69" font-size="9" text-anchor="end" dominant-baseline="central" font-family="Consolas">-3000</text>
+      <text x="36"  y="125" fill="#5a5f69" font-size="9" text-anchor="middle" font-family="Consolas">0</text>
+      <text x="138" y="125" fill="#5a5f69" font-size="9" text-anchor="middle" font-family="Consolas">1</text>
+      <text x="240" y="125" fill="#5a5f69" font-size="9" text-anchor="middle" font-family="Consolas">2</text>
+      <text x="342" y="125" fill="#5a5f69" font-size="9" text-anchor="middle" font-family="Consolas">3</text>
+      <polyline id="vfl-fx" fill="none" stroke="var(--fx)" stroke-width="1.0"/>
+      <polyline id="vfl-fy" fill="none" stroke="var(--fy)" stroke-width="1.0"/>
+      <polyline id="vfl-fz" fill="none" stroke="var(--fz)" stroke-width="1.0"/>
+    </svg>
+    <div class="vfoot"><span class="vmono" style="color:var(--fx)">─ Fx</span>
+      <span class="vmono" style="color:var(--fy)">─ Fy</span>
+      <span class="vmono" style="color:var(--fz)">─ Fz</span></div>
+  </div>
+
+  <div class="vp" style="grid-area:6/3">
+    <div class="vh"><span class="t">Force - Right</span>
+      <span class="sp"><span class="ic">⚙</span><span class="ic">⋮</span></span></div>
+    <svg viewBox="0 0 352 128" width="100%" height="100%" preserveAspectRatio="none">
+      <rect width="352" height="128" fill="var(--panel)"/>
+      <line x1="36" y1="8"   x2="342" y2="8"   stroke="#31353d"/>
+      <line x1="36" y1="35"  x2="342" y2="35"  stroke="#31353d" stroke-dasharray="3 4"/>
+      <line x1="36" y1="62"  x2="342" y2="62"  stroke="#31353d"/>
+      <line x1="36" y1="89"  x2="342" y2="89"  stroke="#31353d" stroke-dasharray="3 4"/>
+      <line x1="36" y1="116" x2="342" y2="116" stroke="#31353d"/>
+      <line x1="36"  y1="8" x2="36"  y2="116" stroke="#31353d"/>
+      <line x1="138" y1="8" x2="138" y2="116" stroke="#31353d"/>
+      <line x1="240" y1="8" x2="240" y2="116" stroke="#31353d"/>
+      <line x1="342" y1="8" x2="342" y2="116" stroke="#31353d"/>
+      <text x="30" y="8"   fill="#5a5f69" font-size="9" text-anchor="end" dominant-baseline="central" font-family="Consolas">3000</text>
+      <text x="30" y="35"  fill="#5a5f69" font-size="9" text-anchor="end" dominant-baseline="central" font-family="Consolas">1500</text>
+      <text x="30" y="62"  fill="#5a5f69" font-size="9" text-anchor="end" dominant-baseline="central" font-family="Consolas">0</text>
+      <text x="30" y="89"  fill="#5a5f69" font-size="9" text-anchor="end" dominant-baseline="central" font-family="Consolas">-1500</text>
+      <text x="30" y="116" fill="#5a5f69" font-size="9" text-anchor="end" dominant-baseline="central" font-family="Consolas">-3000</text>
+      <text x="36"  y="125" fill="#5a5f69" font-size="9" text-anchor="middle" font-family="Consolas">0</text>
+      <text x="138" y="125" fill="#5a5f69" font-size="9" text-anchor="middle" font-family="Consolas">1</text>
+      <text x="240" y="125" fill="#5a5f69" font-size="9" text-anchor="middle" font-family="Consolas">2</text>
+      <text x="342" y="125" fill="#5a5f69" font-size="9" text-anchor="middle" font-family="Consolas">3</text>
+      <polyline id="vfr-fx" fill="none" stroke="var(--fx)" stroke-width="1.0"/>
+      <polyline id="vfr-fy" fill="none" stroke="var(--fy)" stroke-width="1.0"/>
+      <polyline id="vfr-fz" fill="none" stroke="var(--fz)" stroke-width="1.0"/>
+    </svg>
+    <div class="vfoot"><span class="vmono" style="color:var(--fx)">─ Fx</span>
+      <span class="vmono" style="color:var(--fy)">─ Fy</span>
+      <span class="vmono" style="color:var(--fz)">─ Fz</span></div>
+  </div>
+
+</div>
+
+<script>
+// ============ Force 曲线:动态滚动(约 100Hz 追加样本,300 点滑动窗口,10Hz 重绘) ============
+(function () {
+  var pairs = [
+    ['vfl-fx', 'vfl-fy', 'vfl-fz'],
+    ['vfr-fx', 'vfr-fy', 'vfr-fz'],
+  ];
+  var hist = [[[], [], []], [[], [], []]];   // 左右传感器各三轴
+  var phase = [0.7, 2.1];
+  var lastDraw = 0;
+
+  function sample(p) {
+    return [
+      900 * Math.sin(2.2 * p) + 260 * Math.sin(7.3 * p),
+      650 * Math.sin(1.6 * p + 1) + 180 * Math.sin(5.1 * p),
+      380 * Math.sin(4.4 * p + 2) + 260,
+    ];
+  }
+  function draw() {
+    var w = 300;   // maxlen 窗口
+    for (var s = 0; s < 2; s++) {
+      for (var n = 0; n < 10; n++) {        // 模拟约 100Hz 输入
+        var v = sample(phase[s]);
+        for (var ax = 0; ax < 3; ax++) {
+          hist[s][ax].push(v[ax]);
+          if (hist[s][ax].length > w) hist[s][ax].shift();
+        }
+        phase[s] += 0.01;
+      }
+      for (var ax = 0; ax < 3; ax++) {
+        var el = document.getElementById(pairs[s][ax]);
+        if (!el) continue;
+        var arr = hist[s][ax];
+        var str = '';
+        for (var i = 0; i < arr.length; i++) {
+          var x = 36 + (i / (w - 1)) * 306;
+          var y = 8 + (1 - (arr[i] + 3000) / 6000) * 108;
+          str += x.toFixed(1) + ',' + y.toFixed(1) + ' ';
+        }
+        el.setAttribute('points', str);
+      }
+    }
+  }
+  // 预填满窗口,打开即有完整曲线
+  for (var s = 0; s < 2; s++) {
+    for (var n = 0; n < 300; n++) {
+      var v = sample(phase[s]);
+      for (var ax = 0; ax < 3; ax++) hist[s][ax].push(v[ax]);
+      phase[s] += 0.01;
+    }
+  }
+  draw();
+  // 供热力图读数联动的取值接口
+  window.__latestForce = function (s) {
+    var h = hist[s];
+    return [h[0][h[0].length - 1], h[1][h[1].length - 1], h[2][h[2].length - 1]];
+  };
+  (function tick(now) {
+    if (now - lastDraw >= 100) {            // 10Hz 重绘
+      lastDraw = now;
+      draw();
+    }
+    requestAnimationFrame(tick);
+  })(performance.now());
+})();
+
+// ============ 3D Pose:鼠标拖拽旋转视角、滚轮缩放;夹爪沿 3D 路径移动,黄色轨迹实时保留;
+// 投影与夹爪几何 ============
+(function () {
+  var svgEl = document.getElementById('vpose');
+  var grip = document.getElementById('vgrip');
+  var trail = document.getElementById('vtrail');
+  var parts = document.getElementById('vgripparts');
+  var lineX = document.getElementById('vwx');
+  var lineY = document.getElementById('vwy');
+  var lineZ = document.getElementById('vwz');
+  if (!svgEl || !grip || !trail) return;
+
+  var az = 0;                      // 初始方位角:标准三维坐标系初视角
+  var elv = 0;                     // 初始仰角:视线平行于水平面
+  var zoom = 1.0;
+
+  // --- 拖拽旋转视角 / 滚轮缩放(与 3D 视图交互一致) ---
+  var dragging = false, lx = 0, ly = 0;
+  svgEl.addEventListener('mousedown', function (e) {
+    dragging = true; lx = e.clientX; ly = e.clientY;
+    svgEl.style.cursor = 'grabbing';
+    e.preventDefault();
+  });
+  window.addEventListener('mousemove', function (e) {
+    if (!dragging) return;
+    az += (e.clientX - lx) * 0.006;
+    elv += (e.clientY - ly) * 0.006;
+    elv = Math.max(0.08, Math.min(1.45, elv));
+    lx = e.clientX; ly = e.clientY;
+  });
+  window.addEventListener('mouseup', function () {
+    dragging = false; svgEl.style.cursor = 'grab';
+  });
+  svgEl.addEventListener('wheel', function (e) {
+    e.preventDefault();
+    zoom *= (e.deltaY < 0) ? 1.1 : 1 / 1.1;
+    zoom = Math.max(0.3, Math.min(3, zoom));
+  });
+
+  function project(px, py, pz) {
+    var CA = Math.cos(az), SA = Math.sin(az);
+    var CE = Math.cos(elv), SE = Math.sin(elv);
+    var K = 150 * zoom;
+    var x1 = px * CA - py * SA;          // 绕竖直轴旋转(拖拽水平)
+    var y1 = px * SA + py * CA;
+    var y2 = y1 * CE - pz * SE;          // 绕水平轴俯仰(拖拽垂直)
+    var z2 = y1 * SE + pz * CE;
+    var u = x1 - 0.7071 * z2;            // 斜轴测投影:初视角即标准三轴
+    var v = -y2 + 0.7071 * z2;           // X 右、Y 上、Z 45° 左下
+    return [120 + u * K, 120 + v * K];
+  }
+
+  function updateWorld() {
+    var o = project(0, 0, 0);
+    var pts = [project(300, 0, 0), project(0, 300, 0), project(0, 0, 300)];
+    [lineX, lineY, lineZ].forEach(function (el, i) {
+      if (!el) return;
+      el.setAttribute('x1', o[0].toFixed(1));
+      el.setAttribute('y1', o[1].toFixed(1));
+      el.setAttribute('x2', pts[i][0].toFixed(1));
+      el.setAttribute('y2', pts[i][1].toFixed(1));
+    });
+  }
+
+  function gripParts(pct, yaw, px, py, pz, sp) {
+    var gap = 0.06 * (1 - pct / 100);
+    var color = pct > 65 ? '#ff4d5e' : '#3f9fff';   // PLATE_GRIP / PLATE_OPEN
+    var corners = [[-0.10, 0, -0.025], [0.10, 0, -0.025], [0.10, 0, 0.025], [-0.10, 0, 0.025]];
+    var cyaw = Math.cos(yaw), syaw = Math.sin(yaw);
+    function world(lx, ly, lz) {
+      var xr = lx * cyaw - ly * syaw;
+      var yr = lx * syaw + ly * cyaw;
+      var q = project(px + xr, py + yr, pz + lz);
+      return [q[0] - sp[0], q[1] - sp[1]];   // 转为相对夹爪的局部坐标(组内绘制)
+    }
+    var out = '';
+    for (var si = 0; si < 2; si++) {
+      var sign = si === 0 ? 1 : -1;
+      var g = sign * gap;
+      var pts = [];
+      for (var i = 0; i < 4; i++) {
+        var p = world(0.10 + corners[i][0], g, corners[i][2]);
+        pts.push(p[0].toFixed(1) + ',' + p[1].toFixed(1));
+      }
+      out += '<polygon points="' + pts.join(' ') + '" stroke="' + color +
+        '" fill="none" stroke-width="0.4"/>';
+      var f = world(0.0, g, 0), b = world(0.2, g, 0);
+      out += '<line x1="' + f[0].toFixed(1) + '" y1="' + f[1].toFixed(1) +
+        '" x2="' + b[0].toFixed(1) + '" y2="' + b[1].toFixed(1) +
+        '" stroke="' + color + '" stroke-width="0.4"/>';
+    }
+    var c1 = world(0.10, -0.06, 0), c2 = world(0.10, 0.06, 0);
+    out += '<line x1="' + c1[0].toFixed(1) + '" y1="' + c1[1].toFixed(1) +
+      '" x2="' + c2[0].toFixed(1) + '" y2="' + c2[1].toFixed(1) +
+      '" stroke="#5e82a8" stroke-width="0.4"/>';
+    var bp = world(0.10, 0, 0);
+    out += '<rect x="' + (bp[0] - 2).toFixed(1) + '" y="' + (bp[1] - 2).toFixed(1) +
+      '" width="4" height="4" fill="' + color + '" stroke="none"/>';
+    return out;
+  }
+
+  var trailPts = [];               // 世界坐标轨迹,全部保留
+  var t0 = performance.now();
+  function frame(now) {
+    var t = (now - t0) / 1000;
+    var wx0 = 0.20 * Math.sin(0.85 * t) + 0.04 * Math.sin(1.9 * t);
+    var wy0 = 0.16 * Math.sin(1.1 * t) + 0.05 * Math.sin(0.7 * t);
+    var wz0 = 0.15 * Math.sin(0.4 * t);
+    var yaw = 12 * Math.sin(0.4 * t) * Math.PI / 180;
+    var pct = 42 + 30 * Math.sin(0.7 * t);
+
+    var gx = document.getElementById('vgx');
+    if (gx) gx.textContent = wx0.toFixed(2);
+    var gy = document.getElementById('vgy');
+    if (gy) gy.textContent = wy0.toFixed(2);
+    var gz = document.getElementById('vgz');
+    if (gz) gz.textContent = wz0.toFixed(2);
+    var gr = document.getElementById('vgraw');
+    if (gr) gr.textContent = String(Math.round(400 + pct * 8));
+
+    updateWorld();
+    var sp = project(wx0, wy0, wz0);
+    grip.setAttribute('transform',
+      'translate(' + sp[0].toFixed(1) + ',' + sp[1].toFixed(1) + ')');
+    if (parts) parts.innerHTML = gripParts(pct, yaw, wx0, wy0, wz0, sp);
+
+    trailPts.push([wx0, wy0, wz0]);
+    var str = '';
+    for (var i = 0; i < trailPts.length; i++) {
+      var q = project(trailPts[i][0], trailPts[i][1], trailPts[i][2]);
+      str += q[0].toFixed(1) + ',' + q[1].toFixed(1) + ' ';
+    }
+    trail.setAttribute('points', str);
+
+    var fillEl = document.getElementById('vgripfill');
+    if (fillEl) fillEl.style.height = pct.toFixed(1) + '%';
+    var pctEl2 = document.getElementById('vgrippct2');
+    if (pctEl2) pctEl2.textContent = pct.toFixed(0) + '%';
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+
+// ============ 触觉热成像:中心集中色斑(红→橙→黄→绿)+ 1×1px 颗粒马赛克(0.2px 缝隙) ============
+var STOPS = [
+  [1.0, [255, 42, 42]], [0.72, [255, 122, 26]], [0.48, [255, 210, 74]],
+  [0.26, [61, 220, 106]], [0.12, [42, 154, 74]]
+];
+function heatColor(h) {
+  if (h < 0.12) return null;
+  var s0 = STOPS[0], s1 = STOPS[STOPS.length - 1];
+  for (var i = 0; i < STOPS.length - 1; i++) {
+    if (h <= STOPS[i][0] && h >= STOPS[i + 1][0]) { s0 = STOPS[i]; s1 = STOPS[i + 1]; break; }
+  }
+  var t = (h - s1[0]) / (s0[0] - s1[0]);
+  t = Math.max(0, Math.min(1, t));
+  return 'rgb(' + Math.round(s1[1][0] + (s0[1][0] - s1[1][0]) * t) + ',' +
+    Math.round(s1[1][1] + (s0[1][1] - s1[1][1]) * t) + ',' +
+    Math.round(s1[1][2] + (s0[1][2] - s1[1][2]) * t) + ')';
+}
+function mosaic(id, cx, cy, seed, rows, it, sh) {
+  var cells = '';
+  var ca = Math.cos(sh.rot), sa = Math.sin(sh.rot);
+  for (var r = 0; r < rows; r++) for (var c = 0; c < 200; c++) {
+    var dx = c - cx, dy = r - cy;
+    var xr = dx * ca - dy * sa, yr = dx * sa + dy * ca;   // 椭圆可旋转
+    var ex = xr / sh.ex, ey = yr / sh.ey;
+    var d = Math.sqrt(ex * ex + ey * ey);
+    var wob = 1 + sh.wob * Math.sin(Math.atan2(ey, ex) * 3 + sh.wobPhase); // 边缘不规则
+    var noise = (Math.sin(r * 2.7 + seed * 11) + Math.cos(c * 2.3 + seed * 7)) * 0.1;
+    var heat = it - (d * wob) / 26 + noise;               // 接触强度驱动色斑
+    var col = heatColor(heat);
+    if (col) cells += '<rect x="' + (c * 1.2).toFixed(2) + '" y="' + (r * 1.2).toFixed(2) +
+      '" width="1" height="1" fill="' + col + '"/>';
+  }
+  var vh = (rows * 1.2).toFixed(1);
+  return '<svg viewBox="0 0 240 ' + vh + '" width="100%" height="100%" preserveAspectRatio="none">' +
+    '<rect width="240" height="' + vh + '" fill="#0e1013"/>' + cells + '</svg>';
+}
+// 伪随机接触模型:位置/强度/形状各自独立演化,强度可归零(无接触)
+function contact(t, k) {
+  var x = 0.5 * Math.sin(0.31 * t + k) + 0.3 * Math.sin(0.83 * t + 2 * k) + 0.2 * Math.sin(1.7 * t + 3 * k);
+  var y = 0.5 * Math.sin(0.27 * t + 1.3 * k) + 0.3 * Math.sin(0.71 * t + 2.7 * k) + 0.2 * Math.sin(1.3 * t + 4 * k);
+  var it = Math.max(0, 0.55 * Math.sin(0.23 * t + 0.9 * k) + 0.45 * Math.sin(0.61 * t + 1.8 * k));
+  return {
+    cx: 70 + 14 * x,
+    cy: 21 + 7 * y,
+    it: it,
+    sh: {
+      ex: 1.25 + 0.6 * Math.sin(0.37 * t + 2.2 * k),
+      ey: 0.85 + 0.4 * Math.sin(0.53 * t + 3.1 * k),
+      wob: 0.18 + 0.12 * Math.sin(0.29 * t + 1.5 * k),
+      wobPhase: 0.8 * Math.sin(0.19 * t + 2.9 * k),
+      rot: 0.9 * Math.sin(0.19 * t + 4.3 * k),
+    },
+  };
+}
+var heatT = 0;
+function drawHeatmaps(t) {
+  [['vheat1', 1], ['vheat2', 4.7]].forEach(function (p, idx) {
+    var el = document.getElementById(p[0]);
+    if (!el) return;
+    var w = el.clientWidth || 560;
+    var h = el.clientHeight || 150;
+    var rows = Math.max(12, Math.round(200 * h / w));    // 画布比例跟随容器,颗粒保持正方形
+    var c0 = contact(t, p[1]);
+    el.innerHTML = mosaic(p[0], c0.cx, c0.cy * rows / 50, p[1], rows, c0.it, c0.sh);
+  });
+}
+drawHeatmaps(0);
+window.addEventListener('resize', function () { drawHeatmaps(heatT); });
+
+// 热力图动态化:马赛克内容实时变化(约 8Hz 重绘),Fx/Fy/Fz 读数与力曲线最新样本联动
+(function () {
+  var ids = [
+    ['vhf1fx', 'vhf1fy', 'vhf1fz'],
+    ['vhf2fx', 'vhf2fy', 'vhf2fz'],
+  ];
+  var last = 0;
+  function tick(now) {
+    var t = now / 1000;
+    if (now - last >= 125) {          // ~8Hz 重绘马赛克
+      last = now;
+      heatT = t;
+      drawHeatmaps(t);
+    }
+    if (window.__latestForce) {
+      for (var s = 0; s < 2; s++) {
+        var f = window.__latestForce(s);
+        for (var ax = 0; ax < 3; ax++) {
+          var el = document.getElementById(ids[s][ax]);
+          if (el) el.textContent = Math.round(f[ax]);
+        }
+      }
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+})();
+
+// 下拉框交互:浮层挂载到 body(fixed 定位),避免被面板 overflow 裁剪
+(function () {
+  var items = {
+    vport: [['Port 0', 'Port 0'], ['Port 1', 'Port 1'], ['Port 2', 'Port 2']],
+    vtask: [['Task 01', 'Task 01'], ['Task 02', 'Task 02'], ['Task 03', 'Task 03']],
+  };
+  var drop = document.createElement('div');
+  drop.className = 'vfdrop';
+  drop.style.position = 'fixed';
+  drop.style.zIndex = '999';
+  document.body.appendChild(drop);
+  var activeField = null;
+
+  function open(f) {
+    var r = f.getBoundingClientRect();
+    drop.style.left = r.left + 'px';
+    drop.style.top = (r.bottom + 2) + 'px';
+    drop.style.width = r.width + 'px';
+    drop.innerHTML = '';
+    (items[f.id] || []).forEach(function (it) {
+      var i = document.createElement('i');
+      i.textContent = it[0];
+      i.setAttribute('data-v', it[1]);
+      drop.appendChild(i);
+    });
+    drop.style.display = 'flex';
+    activeField = f;
+  }
+  function close() {
+    drop.style.display = 'none';
+    activeField = null;
+  }
+  ['vport', 'vtask'].forEach(function (id) {
+    var f = document.getElementById(id);
+    if (!f) return;
+    f.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (drop.style.display === 'flex' && activeField === f) close();
+      else open(f);
+    });
+  });
+  drop.addEventListener('click', function (e) {
+    var it = e.target.closest('i');
+    if (!it) return;
+    var txt = document.getElementById(activeField.id + 'txt');
+    if (txt) txt.textContent = it.getAttribute('data-v');
+    close();
+  });
+  document.addEventListener('click', close);
+})();
+
+// Auto 曝光开关:选中变绿,联动滑杆/读数的可用外观(与真实控件一致)
+(function () {
+  var btn = document.getElementById('vauto');
+  var val = document.getElementById('vexpval');
+  var sld = document.getElementById('vexpslider');
+  if (!btn) return;
+  var auto = true;
+  btn.addEventListener('click', function () {
+    auto = !auto;
+    if (auto) {
+      btn.style.background = '#4faf6a';
+      btn.style.borderColor = '#4faf6a';
+      btn.style.color = '#06121f';
+      val.style.color = '#5a5f69';
+      sld.style.background = '#31353d';
+    } else {
+      btn.style.background = '#26282f';
+      btn.style.borderColor = '#31353d';
+      btn.style.color = '#e3e6eb';
+      val.style.color = '#248eff';
+      sld.style.background = '#248eff';
+    }
+  });
+})();
+</script>
+</body>
+</html>
